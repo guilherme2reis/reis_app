@@ -132,6 +132,8 @@ textarea { width: 100%; min-height: 110px; background: #0b1222; color: var(--tex
 .historico time { color: var(--suave); font-size: .78rem; display: block; }
 
 /* diário */
+.seletor { width: 100%; background: var(--card); color: var(--texto); border: 1px solid var(--borda); border-radius: 10px;
+  padding: 10px 12px; font: inherit; margin-bottom: 10px; }
 .filtros { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .filtro { border: 1px solid var(--borda); background: var(--card); border-radius: 99px; padding: 6px 14px; font-size: .9rem; }
 .filtro.ativo { background: var(--texto); color: var(--bg); }

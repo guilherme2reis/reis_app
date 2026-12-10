@@ -10,6 +10,8 @@ instalável no celular e no computador, sem servidor: os dados ficam salvos no p
 | Livro | Autores | Lições |
 | --- | --- | --- |
 | Decifrar Pessoas | Jo-Ellan Dimitrius e Mark Mazzarella | 40 |
+| Games Criminals Play | Bud Allen e Diana Bosta | 24 |
+| A Psicologia da Mentira | Apostila baseada em David J. Lieberman | 9 |
 
 Cada livro tem uma barra de progresso, as lições agrupadas pelas partes do livro e uma ficha de
 consulta rápida.
@@ -46,13 +48,14 @@ Os dados não sincronizam sozinhos entre aparelhos: use Exportar/Importar backup
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `livros.js` | Temas, livros (com partes e ficha) e as lições de cada livro |
+| `livros.js` | Temas e a função `registrarLivro` |
+| `livros/*.js` | Um arquivo por livro: partes, ficha e lições |
 | `app.js` | Lógica: PIN, telas, progresso por livro, revisão espaçada, diário, backup |
 | `style.css` | Visual |
 | `sw.js` | Funciona sem internet (rede primeiro, cache como reserva) |
 
 ## Incluir um livro
 
-Acrescente um item em `LIVROS` (id, título, autor, resumo, partes, ficha) e as lições dele em
-`LICOES` com `livro` igual ao id. Depois suba a versão em `app.js`, `sw.js` e nos `?v=` do
-`index.html`.
+Crie `livros/<id>.js` chamando `registrarLivro({ id, titulo, autor, resumo, partes, ficha }, [lições])`,
+inclua o `<script>` no `index.html` e o arquivo na lista do `sw.js`. Depois suba a versão em
+`app.js`, `sw.js` e nos `?v=` do `index.html`.

@@ -1,7 +1,7 @@
 /* SOLLERS CODE: estudo por livro. Tudo fica salvo neste aparelho (localStorage). */
 'use strict';
 
-const VERSAO = '2.0.0';
+const VERSAO = '2.1.0';
 const CHAVE_DADOS = 'sollers-code-dados-v2';
 const CHAVE_DADOS_ANTIGA = 'sollers-code-dados';
 const CHAVE_PIN = 'sollers-code-pin';
@@ -361,14 +361,21 @@ function itemLista(l, meta) {
 }
 
 let filtroDiario = 'todos';
+let livroDiario = 'todos';
 function telaDiario() {
   const regs = dados.registros
-    .filter((r) => { const l = licaoDe(r.licao); return l && (filtroDiario === 'todos' || l.livro === filtroDiario || l.temas.includes(filtroDiario)); })
+    .filter((r) => {
+      const l = licaoDe(r.licao);
+      return l && (livroDiario === 'todos' || l.livro === livroDiario) && (filtroDiario === 'todos' || l.temas.includes(filtroDiario));
+    })
     .sort((x, y) => y.data.localeCompare(x.data));
   const botao = (v, rot) => `<button class="filtro ${filtroDiario === v ? 'ativo' : ''}" data-filtro="${v}" type="button">${esc(rot)}</button>`;
   let h = `<h1>Diário</h1><p class="sub">Tudo que você registrou, do mais novo pro mais antigo.</p>
-    <div class="filtros">${botao('todos', 'Todos')}${LIVROS.length > 1 ? LIVROS.map((b) => botao(b.id, b.titulo)).join('') : ''}
-    ${Object.entries(TEMAS).map(([k, v]) => botao(k, v)).join('')}</div>`;
+    <select id="livro-diario" class="seletor" aria-label="Livro">
+      <option value="todos">Todos os livros</option>
+      ${LIVROS.map((b) => `<option value="${b.id}" ${livroDiario === b.id ? 'selected' : ''}>${esc(b.titulo)}</option>`).join('')}
+    </select>
+    <div class="filtros">${botao('todos', 'Todos os temas')}${Object.entries(TEMAS).map(([k, v]) => botao(k, v)).join('')}</div>`;
   if (!regs.length) return h + '<div class="vazio">Nenhum registro aqui ainda. Conclua uma lição e escreva o que observou.</div>';
   return h + regs.map((r) => {
     const l = licaoDe(r.licao);
@@ -391,7 +398,7 @@ function telaFicha(id, sozinha) {
   h += `<h1>Ficha: ${esc(b.titulo)}</h1><p class="sub">O essencial do livro, pra consultar rápido no dia a dia.</p>`;
   b.ficha.forEach((sec) => {
     h += `<div class="card"><h2 style="margin-top:0">${esc(sec.titulo)}</h2><ol class="passos">${
-      sec.itens.map(([n, d]) => `<li><div><b>${esc(n)}</b><span>${esc(d)}</span></div></li>`).join('')}</ol></div>`;
+      sec.itens.map(([n, d]) => `<li><div><b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div></li>`).join('')}</ol></div>`;
   });
   return h;
 }
@@ -455,6 +462,8 @@ function ligarEventos(rota) {
       registrar(id, 'licao', txt()); salvar(); aviso('Registro salvo'); render();
     };
   }
+
+  if (rota === 'diario') $('#livro-diario').onchange = (ev) => { livroDiario = ev.target.value; render(); };
 
   if (rota === 'dados') {
     $('#btn-exportar').onclick = exportar;
