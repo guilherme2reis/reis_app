@@ -1,7 +1,7 @@
 /* SOLLERS CODE: estudo por livro. Tudo fica salvo neste aparelho (localStorage). */
 'use strict';
 
-const VERSAO = '2.3.0';
+const VERSAO = '2.4.0';
 const CHAVE_DADOS = 'sollers-code-dados-v2';
 const CHAVE_DADOS_ANTIGA = 'sollers-code-dados';
 const CHAVE_PIN = 'sollers-code-pin';

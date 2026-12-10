@@ -17,6 +17,8 @@ instalável no celular e no computador, sem servidor: os dados ficam salvos no p
 | Além da Ética: 50 Técnicas Ocultas da Manipulação | Doctor X | 17 |
 | Antiotário | Rafael Aires | 10 |
 | A Arte da Guerra | Sun Tzu | 13 |
+| Os 7 Hábitos das Pessoas Muito Eficazes | Stephen R. Covey | 10 |
+| A Sutil Arte de Ligar o F*da-se | Mark Manson | 11 |
 
 Cada livro tem uma barra de progresso, as lições agrupadas pelas partes do livro e uma ficha de
 consulta rápida.
