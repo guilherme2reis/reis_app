@@ -14,6 +14,9 @@ instalável no celular e no computador, sem servidor: os dados ficam salvos no p
 | A Psicologia da Mentira | Apostila baseada em David J. Lieberman | 9 |
 | Manual de Persuasão do FBI | Jack Schafer e Marvin Karlins | 16 |
 | Como Fazer Amigos e Influenciar Pessoas | Dale Carnegie | 16 |
+| Além da Ética: 50 Técnicas Ocultas da Manipulação | Doctor X | 17 |
+| Antiotário | Rafael Aires | 10 |
+| A Arte da Guerra | Sun Tzu | 13 |
 
 Cada livro tem uma barra de progresso, as lições agrupadas pelas partes do livro e uma ficha de
 consulta rápida.
