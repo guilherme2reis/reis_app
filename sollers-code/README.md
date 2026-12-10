@@ -21,6 +21,10 @@ instalável no celular e no computador, sem servidor: os dados ficam salvos no p
 | A Arte da Guerra | Sun Tzu | 13 |
 | Os 7 Hábitos das Pessoas Muito Eficazes | Stephen R. Covey | 10 |
 | A Sutil Arte de Ligar o F*da-se | Mark Manson | 11 |
+| Macetes e Segredos sobre Negociação | Apostila de negociação | 7 |
+| O Tao da Negociação | Joel Edelman e Mary Beth Crain | 6 |
+| O Princípio dos Interesses Coincidentes | Petrucio Chalegre | 6 |
+| Vendas para Quem Não "Nasceu" Vendedor | Dick Kendall | 6 |
 
 Cada livro tem uma barra de progresso, as lições agrupadas pelas partes do livro e uma ficha de
 consulta rápida.
