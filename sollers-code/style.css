@@ -1,4 +1,4 @@
-/* SOLLERS CODE: azul = Profissional, âmbar = Pessoal. Sempre com rótulo e símbolo junto (◆ / ●). */
+/* SOLLERS CODE v2: estudo por livro. Azul = destaque; cada seção da lição tem sua cor. */
 :root {
   --bg: #0f172a;
   --card: #1e293b;
@@ -57,6 +57,7 @@ textarea { font: inherit; }
   border-radius: 9px; padding: 0 6px; font-weight: 700; }
 
 @media (min-width: 900px) {
+  .estante { grid-template-columns: 1fr 1fr; }
   .nav { top: 0; right: auto; width: 220px; flex-direction: column; border-top: none;
     border-right: 1px solid var(--borda); padding: 24px 12px; gap: 4px; }
   .nav-marca { display: block; padding: 0 12px 22px; }
@@ -64,7 +65,6 @@ textarea { font: inherit; }
   .nav-btn.ativo { background: var(--card); }
   .badge { position: static; margin-left: auto; }
   .conteudo { margin-left: 220px; max-width: 900px; padding: 32px 40px 48px; }
-  .grade-areas { grid-template-columns: 1fr 1fr; }
 }
 
 /* ---------- ELEMENTOS ---------- */
@@ -78,28 +78,25 @@ h2 { font-size: 1.1rem; margin: 26px 0 10px; }
 .btn-largo { width: 100%; }
 .voltar { background: none; border: none; color: var(--suave); padding: 4px 0; margin-bottom: 8px; }
 
-/* abas das trilhas */
-.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 18px; }
-.aba { border: 2px solid var(--borda); background: var(--card); border-radius: 12px; padding: 12px 8px; font-weight: 700; }
-.aba.pro.ativa { border-color: var(--pro); background: var(--pro-fundo); color: var(--pro); }
-.aba.pes.ativa { border-color: var(--pes); background: var(--pes-fundo); color: var(--pes); }
+.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; letter-spacing: .02em;
+  background: var(--pro-fundo); color: var(--pro); }
 
-.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; letter-spacing: .02em; }
-.tag.pro { background: var(--pro-fundo); color: var(--pro); }
-.tag.pes { background: var(--pes-fundo); color: var(--pes); }
-
-.destaque { border-left: 4px solid var(--pro); }
-.destaque.pes { border-left-color: var(--pes); }
+.destaque { border-left: 4px solid var(--pro); text-align: left; }
+.destaque.alerta { border-left-color: var(--alerta); }
 .destaque .rotulo { font-size: .78rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
 .destaque h3 { margin: 4px 0 6px; font-size: 1.1rem; }
 
-.grade-areas { display: grid; gap: 10px; }
-.area { text-align: left; width: 100%; border: 1px solid var(--borda); background: var(--card); border-radius: var(--raio); padding: 14px; }
-.area b { display: block; font-size: 1rem; }
-.area small { color: var(--suave); display: block; margin: 2px 0 10px; }
+.livro-atual .rotulo { font-size: .78rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+.titulo-livro { margin: 4px 0 0; font-size: 1.3rem; }
+.livro-atual .fonte { margin: 2px 0 12px; }
+.estante { display: grid; gap: 10px; }
+.livro { text-align: left; width: 100%; border: 1px solid var(--borda); background: var(--card); border-radius: var(--raio); padding: 14px; }
+.livro.atual { border-color: var(--pro); }
+.livro b { display: block; font-size: 1rem; }
+.livro small { color: var(--suave); display: block; margin: 2px 0 10px; }
 .barra { height: 7px; background: var(--card2); border-radius: 9px; overflow: hidden; }
-.barra i { display: block; height: 100%; background: var(--pro); }
-.pes .barra i { background: var(--pes); }
+.barra i { display: block; height: 100%; background: var(--pro); transition: width .4s; }
+.barra.grande { height: 12px; }
 .prog-txt { font-size: .8rem; color: var(--suave); margin-top: 5px; }
 
 .lista-licoes { list-style: none; padding: 0; margin: 0; }
@@ -108,15 +105,22 @@ h2 { font-size: 1.1rem; margin: 26px 0 10px; }
 .st { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
   border: 2px solid var(--suave); font-size: .8rem; color: var(--suave); }
 .st.feita { background: var(--pro); border-color: var(--pro); color: #0b1222; font-weight: 800; }
-.pes .st.feita { background: var(--pes); border-color: var(--pes); }
+h2.parte { display: flex; justify-content: space-between; align-items: baseline; }
+h2.parte small { color: var(--suave); font-weight: 400; font-size: .85rem; }
 .lista-licoes .meta { font-size: .78rem; color: var(--suave); }
 
 /* lição */
 .bloco { margin: 14px 0; }
 .bloco .rotulo { font-size: .78rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
 .bloco p { margin: 0; }
-.bloco.pratica { background: var(--pro-fundo); border-radius: 12px; padding: 12px 14px; }
-.pes .bloco.pratica { background: var(--pes-fundo); }
+.bloco.trabalho, .bloco.pessoal, .bloco.protecao, .bloco.cuidado, .bloco.pratica { border-radius: 12px; padding: 12px 14px; border-left: 4px solid; }
+.bloco.trabalho { background: rgba(96,165,250,.08); border-color: var(--pro); }
+.bloco.pessoal { background: rgba(251,191,36,.08); border-color: var(--pes); }
+.bloco.protecao { background: rgba(248,113,113,.09); border-color: #f87171; }
+.bloco.cuidado { background: rgba(148,163,184,.08); border-color: var(--suave); }
+.bloco.pratica { background: rgba(52,211,153,.10); border-color: #34d399; }
+.temas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.tema { font-size: .74rem; padding: 2px 9px; border-radius: 99px; background: var(--card2); color: var(--texto); border: 1px solid var(--borda); }
 .fonte { font-size: .82rem; color: var(--suave); }
 textarea { width: 100%; min-height: 110px; background: #0b1222; color: var(--texto); border: 1px solid var(--borda);
   border-radius: 12px; padding: 12px; resize: vertical; }

@@ -1,4 +1,4 @@
-const VERSAO = '1.0.0';
+const VERSAO = '2.0.0';
 const CACHE = `sollers-code-${VERSAO}`;
 
 const ARQUIVOS = [
@@ -6,7 +6,7 @@ const ARQUIVOS = [
   './index.html',
   `./style.css?v=${VERSAO}`,
   `./app.js?v=${VERSAO}`,
-  `./licoes.js?v=${VERSAO}`,
+  `./livros.js?v=${VERSAO}`,
   './icon-192.png',
   './manifest.json',
 ];

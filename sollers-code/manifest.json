@@ -1,7 +1,7 @@
 {
   "name": "SOLLERS CODE",
   "short_name": "SOLLERS",
-  "description": "Lições diárias de postura, leitura de pessoas, decisões e relações",
+  "description": "Estudo por livro: leitura de pessoas, poder, persuasão e inteligência emocional",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

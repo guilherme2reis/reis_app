@@ -1,19 +1,22 @@
-/* SOLLERS CODE: app de lições diárias. Tudo fica salvo neste aparelho (localStorage). */
+/* SOLLERS CODE: estudo por livro. Tudo fica salvo neste aparelho (localStorage). */
 'use strict';
 
-const VERSAO = '1.0.0';
-const CHAVE_DADOS = 'sollers-code-dados';
+const VERSAO = '2.0.0';
+const CHAVE_DADOS = 'sollers-code-dados-v2';
+const CHAVE_DADOS_ANTIGA = 'sollers-code-dados';
 const CHAVE_PIN = 'sollers-code-pin';
-const CHAVE_TRILHA = 'sollers-code-trilha';
+const CHAVE_LIVRO = 'sollers-code-livro';
 const TAM_PIN = 4;
 const TRAVA_APOS_MS = 2 * 60 * 1000;      // trava de novo depois de 2 min fora do app
 const INTERVALOS = [3, 10, 30];           // dias até cada revisão
 
 /* ================= DADOS ================= */
-function dadosVazios() { return { versao: 1, licoes: {}, registros: [] }; }
+function dadosVazios() { return { versao: 2, licoes: {}, registros: [] }; }
 
 function carregar() {
   try {
+    localStorage.removeItem(CHAVE_DADOS_ANTIGA);        // progresso da versão 1 (trilhas) não vale mais
+    localStorage.removeItem('sollers-code-trilha');
     const d = JSON.parse(localStorage.getItem(CHAVE_DADOS));
     if (d && d.licoes && Array.isArray(d.registros)) return d;
   } catch (e) { /* segue com vazio */ }
@@ -41,13 +44,27 @@ function diasAte(iso) {
 /* ================= UTIL ================= */
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const areaDe = (id) => AREAS.find((a) => a.id === id);
+const livroDe = (id) => LIVROS.find((b) => b.id === id);
 const licaoDe = (id) => LICOES.find((l) => l.id === id);
-const trilhaDaLicao = (l) => areaDe(l.area).trilha;
-const licoesDaArea = (areaId) => LICOES.filter((l) => l.area === areaId);
-const licoesDaTrilha = (t) => LICOES.filter((l) => trilhaDaLicao(l) === t);
+const licoesDoLivro = (livroId) => LICOES.filter((l) => l.livro === livroId);
+const parteDe = (l) => livroDe(l.livro).partes.find((p) => p.id === l.parte);
 const estado = (id) => dados.licoes[id];
 const feita = (id) => !!(estado(id) && estado(id).feita);
+
+function progresso(livroId) {
+  const ls = licoesDoLivro(livroId);
+  const f = ls.filter((l) => feita(l.id)).length;
+  return { feitas: f, total: ls.length, pct: ls.length ? Math.round((100 * f) / ls.length) : 0 };
+}
+
+function barra(p, grande) {
+  return `<div class="barra ${grande ? 'grande' : ''}"><i style="width:${p.pct}%"></i></div>
+    <div class="prog-txt">${p.feitas} de ${p.total} lições · ${p.pct}%</div>`;
+}
+
+function chipsTemas(temas) {
+  return `<div class="temas">${temas.map((t) => `<span class="tema t-${t}">${esc(TEMAS[t])}</span>`).join('')}</div>`;
+}
 
 function aviso(txt) {
   const el = $('#aviso'); el.textContent = txt; el.classList.remove('oculto');
@@ -65,10 +82,13 @@ function confirmar(texto, rotuloSim = 'Confirmar') {
   });
 }
 
-function trilhaAtual() {
-  try { return localStorage.getItem(CHAVE_TRILHA) === 'pes' ? 'pes' : 'pro'; } catch (e) { return 'pro'; }
+/* livro que está sendo estudado (o último aberto) */
+function livroAtual() {
+  let id = null;
+  try { id = localStorage.getItem(CHAVE_LIVRO); } catch (e) { /* ok */ }
+  return livroDe(id) || LIVROS[0];
 }
-function definirTrilha(t) { try { localStorage.setItem(CHAVE_TRILHA, t); } catch (e) { /* ok */ } }
+function definirLivro(id) { try { localStorage.setItem(CHAVE_LIVRO, id); } catch (e) { /* ok */ } }
 
 function revisoesPendentes() {
   const hoje = hojeISO();
@@ -77,8 +97,9 @@ function revisoesPendentes() {
 
 function sequenciaDias() {
   const dias = new Set(dados.registros.map((r) => r.data.slice(0, 10)));
+  Object.values(dados.licoes).forEach((e) => { if (e.feita) dias.add(e.feita); });
   let n = 0; let d = hojeISO();
-  if (!dias.has(d)) d = somaDias(d, -1);       // ainda dá tempo de registrar hoje
+  if (!dias.has(d)) d = somaDias(d, -1);       // ainda dá tempo de estudar hoje
   while (dias.has(d)) { n++; d = somaDias(d, -1); }
   return n;
 }
@@ -182,17 +203,19 @@ function rotaAtual() { return location.hash.slice(1) || 'inicio'; }
 
 function render() {
   const rota = rotaAtual();
-  const base = rota.startsWith('area-') || rota.startsWith('licao-') ? 'inicio' : rota;
+  const base = rota.startsWith('livro-') || rota.startsWith('licao-') ? 'inicio'
+    : rota.startsWith('ficha-') ? 'fichas' : rota;
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.view === base));
   const n = revisoesPendentes().length;
   $('#badge-rev').textContent = n; $('#badge-rev').classList.toggle('oculto', !n);
 
   const c = $('#conteudo');
-  if (rota.startsWith('area-')) c.innerHTML = telaArea(rota.slice(5));
+  if (rota.startsWith('livro-')) c.innerHTML = telaLivro(rota.slice(6));
   else if (rota.startsWith('licao-')) c.innerHTML = telaLicao(rota.slice(6));
+  else if (rota.startsWith('ficha-')) c.innerHTML = telaFicha(rota.slice(6));
   else if (rota === 'revisar') c.innerHTML = telaRevisar();
   else if (rota === 'diario') c.innerHTML = telaDiario();
-  else if (rota === 'consulta') c.innerHTML = telaConsulta();
+  else if (rota === 'fichas') c.innerHTML = telaFichas();
   else if (rota === 'dados') c.innerHTML = telaDados();
   else c.innerHTML = telaInicio();
   ligarEventos(rota);
@@ -201,57 +224,71 @@ function render() {
 
 /* ================= TELAS ================= */
 function telaInicio() {
-  const t = trilhaAtual();
-  const doTrilha = licoesDaTrilha(t);
-  const prox = doTrilha.find((l) => !feita(l.id));
-  const feitas = doTrilha.filter((l) => feita(l.id)).length;
+  const b = livroAtual();
+  const p = progresso(b.id);
+  const prox = licoesDoLivro(b.id).find((l) => !feita(l.id));
   const rev = revisoesPendentes();
   const seq = sequenciaDias();
 
   let h = `<h1>Olá, Guilherme</h1>
-    <p class="sub">${seq ? `Sequência: ${seq} ${seq === 1 ? 'dia' : 'dias seguidos'} com registro.` : 'Uma lição por dia. Pratique e registre.'}</p>
-    <div class="abas">
-      <button class="aba pro ${t === 'pro' ? 'ativa' : ''}" data-trilha="pro" type="button">◆ Profissional</button>
-      <button class="aba pes ${t === 'pes' ? 'ativa' : ''}" data-trilha="pes" type="button">● Pessoal</button>
-    </div>`;
+    <p class="sub">${seq ? `Sequência: ${seq} ${seq === 1 ? 'dia' : 'dias seguidos'} estudando.` : 'Uma lição por dia. Leia, pratique e registre.'}</p>`;
 
   if (rev.length) {
-    h += `<button class="card btn-largo destaque" data-ir="revisar" type="button" style="text-align:left;border-left-color:var(--alerta)">
+    h += `<button class="card btn-largo destaque alerta" data-ir="revisar" type="button">
       <span class="rotulo">Revisão</span><h3>${rev.length} ${rev.length === 1 ? 'lição pra revisar hoje' : 'lições pra revisar hoje'}</h3>
       <span class="fonte">Revisar fixa o que você praticou.</span></button>`;
   }
 
+  h += `<div class="card livro-atual">
+      <span class="rotulo">Estudando agora</span>
+      <h2 class="titulo-livro">${esc(b.titulo)}</h2>
+      <p class="fonte">${esc(b.autor)}</p>
+      ${barra(p, true)}
+    </div>`;
+
   if (prox) {
-    const a = areaDe(prox.area);
-    h += `<button class="card btn-largo destaque ${t}" data-ir="licao-${prox.id}" type="button" style="text-align:left">
-      <span class="rotulo">Próxima lição · ${esc(a.nome)}</span><h3>${esc(prox.titulo)}</h3>
+    h += `<button class="card btn-largo destaque" data-ir="licao-${prox.id}" type="button">
+      <span class="rotulo">Próxima lição · ${esc(parteDe(prox).nome)}</span><h3>${esc(prox.titulo)}</h3>
       <span class="fonte">${esc(prox.pratica)}</span></button>`;
   } else {
-    h += `<div class="card"><b>Você concluiu todas as lições da trilha ${TRILHAS[t].nome}.</b><p class="fonte">Continue nas revisões e registros.</p></div>`;
+    h += `<div class="card"><b>Você concluiu todas as lições de ${esc(b.titulo)}.</b><p class="fonte">Continue nas revisões e use a ficha do livro para consultar.</p></div>`;
   }
+  h += `<button class="btn btn-sec btn-largo" data-ir="livro-${b.id}" type="button">Ver todas as lições do livro</button>`;
 
-  h += `<h2>${TRILHAS[t].icone} ${TRILHAS[t].nome} · ${feitas} de ${doTrilha.length}</h2><div class="grade-areas ${t}">`;
-  AREAS.filter((a) => a.trilha === t).forEach((a) => {
-    const ls = licoesDaArea(a.id); const f = ls.filter((l) => feita(l.id)).length;
-    h += `<button class="area" data-ir="area-${a.id}" type="button"><b>${esc(a.nome)}</b><small>${esc(a.desc)}</small>
-      <div class="barra"><i style="width:${Math.round(100 * f / ls.length)}%"></i></div>
-      <div class="prog-txt">${f} de ${ls.length} feitas</div></button>`;
+  h += `<h2>Estante</h2><div class="estante">`;
+  LIVROS.forEach((l) => {
+    const pl = progresso(l.id);
+    h += `<button class="livro ${l.id === b.id ? 'atual' : ''}" data-ir="livro-${l.id}" type="button">
+      <b>${esc(l.titulo)}</b><small>${esc(l.autor)}</small>${barra(pl)}</button>`;
   });
-  return h + '</div>';
+  return h + `</div><p class="fonte" style="margin-top:14px">Os próximos livros entram aqui na estante, cada um com sua barra de progresso.</p>`;
 }
 
-function telaArea(id) {
-  const a = areaDe(id); if (!a) return telaInicio();
+function telaLivro(id) {
+  const b = livroDe(id); if (!b) return telaInicio();
+  definirLivro(id);
+  const p = progresso(id);
   let h = `<button class="voltar" data-ir="inicio" type="button">‹ Início</button>
-    <span class="tag ${a.trilha}">${TRILHAS[a.trilha].icone} ${TRILHAS[a.trilha].nome}</span>
-    <h1>${esc(a.nome)}</h1><p class="sub">${esc(a.desc)}</p><ul class="lista-licoes ${a.trilha}">`;
-  licoesDaArea(id).forEach((l, i) => {
-    const e = estado(l.id);
-    const meta = e && e.feita ? `Feita em ${dataBR(e.feita)}${e.prox ? ` · revisão ${quando(e.prox)}` : ' · revisões completas'}` : 'Nova';
-    h += `<li><button data-ir="licao-${l.id}" type="button"><span class="st ${e && e.feita ? 'feita' : ''}">${e && e.feita ? '✓' : i + 1}</span>
-      <span><b>${esc(l.titulo)}</b><br><span class="meta">${meta}</span></span></button></li>`;
+    <h1>${esc(b.titulo)}</h1><p class="fonte">${esc(b.autor)}</p>
+    <p class="sub">${esc(b.resumo)}</p>
+    ${barra(p, true)}
+    <div class="acoes"><button class="btn btn-sec" data-ir="ficha-${b.id}" type="button">☰ Ficha do livro</button></div>`;
+  let n = 0;
+  b.partes.forEach((parte) => {
+    const ls = licoesDoLivro(id).filter((l) => l.parte === parte.id);
+    if (!ls.length) return;
+    const f = ls.filter((l) => feita(l.id)).length;
+    h += `<h2 class="parte">${esc(parte.nome)} <small>${f}/${ls.length}</small></h2><ul class="lista-licoes">`;
+    ls.forEach((l) => {
+      n++;
+      const e = estado(l.id);
+      const meta = e && e.feita ? `Feita em ${dataBR(e.feita)}${e.prox ? ` · revisão ${quando(e.prox)}` : ' · revisões completas'}` : 'Nova';
+      h += `<li><button data-ir="licao-${l.id}" type="button"><span class="st ${e && e.feita ? 'feita' : ''}">${e && e.feita ? '✓' : n}</span>
+        <span><b>${esc(l.titulo)}</b><br><span class="meta">${meta}</span></span></button></li>`;
+    });
+    h += '</ul>';
   });
-  return h + '</ul>';
+  return h;
 }
 
 function quando(iso) {
@@ -261,10 +298,15 @@ function quando(iso) {
   return `em ${d} dias`;
 }
 
+function bloco(rotulo, texto, classe) {
+  return texto ? `<div class="bloco ${classe || ''}"><div class="rotulo">${rotulo}</div><p>${esc(texto)}</p></div>` : '';
+}
+
 function telaLicao(id) {
   const l = licaoDe(id); if (!l) return telaInicio();
-  const a = areaDe(l.area); const t = a.trilha; const e = estado(id);
-  const lista = licoesDaArea(l.area); const idx = lista.indexOf(l);
+  const b = livroDe(l.livro); definirLivro(b.id);
+  const e = estado(id);
+  const lista = licoesDoLivro(b.id); const idx = lista.indexOf(l);
   const emRevisao = e && e.prox && e.prox <= hojeISO();
   const regs = dados.registros.filter((r) => r.licao === id).sort((x, y) => y.data.localeCompare(x.data));
 
@@ -276,25 +318,27 @@ function telaLicao(id) {
   else if (emRevisao) botoes = `<button class="btn" id="btn-revisei" type="button">↻ Revisei</button>`;
   else botoes = `<button class="btn btn-sec" id="btn-registrar" type="button">✎ Salvar registro</button>`;
 
-  return `<div class="${t}">
-    <button class="voltar" data-ir="area-${a.id}" type="button">‹ ${esc(a.nome)}</button>
-    <span class="tag ${t}">${TRILHAS[t].icone} ${TRILHAS[t].nome} · ${idx + 1} de ${lista.length}</span>
+  return `<button class="voltar" data-ir="livro-${b.id}" type="button">‹ ${esc(b.titulo)}</button>
+    <span class="tag">${esc(parteDe(l).nome)} · ${idx + 1} de ${lista.length}</span>
     <h1>${esc(l.titulo)}</h1>
-    <p class="fonte">Base: ${esc(l.fonte)}</p>
+    ${chipsTemas(l.temas)}
     ${status}
-    <div class="bloco"><div class="rotulo">A ideia</div><p>${esc(l.ideia)}</p></div>
-    <div class="bloco pratica"><div class="rotulo">Prática de hoje</div><p>${esc(l.pratica)}</p></div>
+    ${bloco('A ideia', l.ideia)}
+    ${bloco('No trabalho', l.trabalho, 'trabalho')}
+    ${bloco('Na vida pessoal', l.pessoal, 'pessoal')}
+    ${bloco('Como se proteger', l.protecao, 'protecao')}
+    ${bloco('Cuidado', l.cuidado, 'cuidado')}
+    ${bloco('Prática de hoje', l.pratica, 'pratica')}
     <div class="bloco"><div class="rotulo">Pergunta pro registro</div><p><b>${esc(l.pergunta)}</b></p></div>
     <textarea id="registro" placeholder="Escreva aqui o que você observou ou pensou. Pode ser uma linha."></textarea>
-    ${t === 'pro' ? '<p class="lembrete">Não escreva nome, matrícula nem nada que identifique interno.</p>' : ''}
+    <p class="lembrete">Não escreva nome, matrícula nem nada que identifique colega ou interno.</p>
     <div class="acoes">${botoes}</div>
     <div class="acoes">
       ${idx > 0 ? `<button class="btn btn-sec" data-ir="licao-${lista[idx - 1].id}" type="button">‹ Anterior</button>` : ''}
       ${idx < lista.length - 1 ? `<button class="btn btn-sec" data-ir="licao-${lista[idx + 1].id}" type="button">Próxima ›</button>` : ''}
     </div>
     ${regs.length ? `<div class="historico"><b>Seus registros desta lição</b>${regs.map((r) =>
-      `<p><time>${dataBR(r.data)} · ${r.tipo === 'revisao' ? 'revisão' : 'registro'}</time>${esc(r.texto)}</p>`).join('')}</div>` : ''}
-  </div>`;
+      `<p><time>${dataBR(r.data)} · ${r.tipo === 'revisao' ? 'revisão' : 'registro'}</time>${esc(r.texto)}</p>`).join('')}</div>` : ''}`;
 }
 
 function telaRevisar() {
@@ -312,56 +356,52 @@ function telaRevisar() {
 }
 
 function itemLista(l, meta) {
-  const t = trilhaDaLicao(l);
-  return `<li class="${t}"><button data-ir="licao-${l.id}" type="button"><span class="st feita">${TRILHAS[t].icone}</span>
-    <span><b>${esc(l.titulo)}</b><br><span class="meta">${esc(TRILHAS[t].nome)} · ${esc(meta)}</span></span></button></li>`;
+  return `<li><button data-ir="licao-${l.id}" type="button"><span class="st feita">↻</span>
+    <span><b>${esc(l.titulo)}</b><br><span class="meta">${esc(livroDe(l.livro).titulo)} · ${esc(meta)}</span></span></button></li>`;
 }
 
 let filtroDiario = 'todos';
 function telaDiario() {
   const regs = dados.registros
-    .filter((r) => { const l = licaoDe(r.licao); return l && (filtroDiario === 'todos' || trilhaDaLicao(l) === filtroDiario); })
+    .filter((r) => { const l = licaoDe(r.licao); return l && (filtroDiario === 'todos' || l.livro === filtroDiario || l.temas.includes(filtroDiario)); })
     .sort((x, y) => y.data.localeCompare(x.data));
+  const botao = (v, rot) => `<button class="filtro ${filtroDiario === v ? 'ativo' : ''}" data-filtro="${v}" type="button">${esc(rot)}</button>`;
   let h = `<h1>Diário</h1><p class="sub">Tudo que você registrou, do mais novo pro mais antigo.</p>
-    <div class="filtros">
-      <button class="filtro ${filtroDiario === 'todos' ? 'ativo' : ''}" data-filtro="todos" type="button">Todos</button>
-      <button class="filtro ${filtroDiario === 'pro' ? 'ativo' : ''}" data-filtro="pro" type="button">◆ Profissional</button>
-      <button class="filtro ${filtroDiario === 'pes' ? 'ativo' : ''}" data-filtro="pes" type="button">● Pessoal</button>
-    </div>`;
-  if (!regs.length) return h + '<div class="vazio">Nenhum registro ainda. Conclua uma lição e escreva o que observou.</div>';
+    <div class="filtros">${botao('todos', 'Todos')}${LIVROS.length > 1 ? LIVROS.map((b) => botao(b.id, b.titulo)).join('') : ''}
+    ${Object.entries(TEMAS).map(([k, v]) => botao(k, v)).join('')}</div>`;
+  if (!regs.length) return h + '<div class="vazio">Nenhum registro aqui ainda. Conclua uma lição e escreva o que observou.</div>';
   return h + regs.map((r) => {
-    const l = licaoDe(r.licao); const t = trilhaDaLicao(l);
-    return `<div class="entrada"><div class="topo"><span class="tag ${t}">${TRILHAS[t].icone} ${TRILHAS[t].nome}</span>
+    const l = licaoDe(r.licao);
+    return `<div class="entrada"><div class="topo"><span>${esc(livroDe(l.livro).titulo)}</span>
       <span>${dataBR(r.data)}${r.tipo === 'revisao' ? ' · revisão' : ''}</span></div>
       <b>${esc(l.titulo)}</b><p>${esc(r.texto)}</p></div>`;
   }).join('');
 }
 
-function telaConsulta() {
-  const fases = [[0, 'Fase 1 · Técnicas'], [3, 'Fase 2 · Ferramentas'], [11, 'Fase 3 · A virada']];
-  let passos = '';
-  PASSOS_SETUP.forEach(([n, d], i) => {
-    const f = fases.find((x) => x[0] === i); if (f) passos += `</ol><p class="fase">${f[1]}</p><ol class="passos" start="${i + 1}" style="counter-reset:p ${i}">`;
-    passos += `<li><div><b>${esc(n)}</b><span>${esc(d)}</span></div></li>`;
+function telaFichas() {
+  if (LIVROS.length === 1) return telaFicha(LIVROS[0].id, true);
+  let h = `<h1>Fichas</h1><p class="sub">O essencial de cada livro, pra consultar rápido.</p><div class="estante">`;
+  LIVROS.forEach((b) => { h += `<button class="livro" data-ir="ficha-${b.id}" type="button"><b>${esc(b.titulo)}</b><small>${esc(b.autor)}</small></button>`; });
+  return h + '</div>';
+}
+
+function telaFicha(id, sozinha) {
+  const b = livroDe(id); if (!b) return telaFichas();
+  let h = sozinha ? '' : `<button class="voltar" data-ir="livro-${b.id}" type="button">‹ ${esc(b.titulo)}</button>`;
+  h += `<h1>Ficha: ${esc(b.titulo)}</h1><p class="sub">O essencial do livro, pra consultar rápido no dia a dia.</p>`;
+  b.ficha.forEach((sec) => {
+    h += `<div class="card"><h2 style="margin-top:0">${esc(sec.titulo)}</h2><ol class="passos">${
+      sec.itens.map(([n, d]) => `<li><div><b>${esc(n)}</b><span>${esc(d)}</span></div></li>`).join('')}</ol></div>`;
   });
-  return `<h1>Consulta rápida</h1><p class="sub">Pra checar em que ponto uma situação está. Base: Games Criminals Play.</p>
-    <div class="card"><h2 style="margin-top:0">Os 14 passos do set-up</h2><ol class="passos">${passos}</ol></div>
-    <div class="card"><h2 style="margin-top:0">Os 12 protetores</h2><ol class="passos">${PROTETORES.map((p) => `<li><div><b>${esc(p)}</b></div></li>`).join('')}</ol></div>
-    <div class="card"><h2 style="margin-top:0">Três perguntas antes de atender um pedido</h2>
-      <ol class="passos"><li><div><b>Isso está dentro da minha função?</b></div></li>
-      <li><div><b>Beneficia o serviço ou só quem pede?</b></div></li>
-      <li><div><b>Eu faria isso com a chefia olhando?</b></div></li></ol></div>`;
+  return h;
 }
 
 function telaDados() {
-  const fp = licoesDaTrilha('pro').filter((l) => feita(l.id)).length;
-  const fs = licoesDaTrilha('pes').filter((l) => feita(l.id)).length;
   return `<h1>Dados</h1><p class="sub">Tudo fica salvo só neste aparelho. Faça backup de vez em quando.</p>
     <div class="card">
-      <div class="linha-dado"><span>◆ Profissional</span><b>${fp} de ${licoesDaTrilha('pro').length}</b></div>
-      <div class="linha-dado"><span>● Pessoal</span><b>${fs} de ${licoesDaTrilha('pes').length}</b></div>
+      ${LIVROS.map((b) => { const p = progresso(b.id); return `<div class="linha-dado"><span>${esc(b.titulo)}</span><b>${p.feitas} de ${p.total} · ${p.pct}%</b></div>`; }).join('')}
       <div class="linha-dado"><span>Registros escritos</span><b>${dados.registros.length}</b></div>
-      <div class="linha-dado"><span>Sequência atual</span><b>${sequenciaDias()} dias</b></div>
+      <div class="linha-dado"><span>Sequência atual</span><b>${sequenciaDias()} ${sequenciaDias() === 1 ? "dia" : "dias"}</b></div>
     </div>
     <div class="card">
       <b>Backup</b>
@@ -388,7 +428,6 @@ function ligarEventos(rota) {
   const c = $('#conteudo');
   c.onclick = (ev) => {
     const alvo = ev.target.closest('[data-ir]'); if (alvo) { ir(alvo.dataset.ir); return; }
-    const tr = ev.target.closest('[data-trilha]'); if (tr) { definirTrilha(tr.dataset.trilha); render(); return; }
     const fi = ev.target.closest('[data-filtro]'); if (fi) { filtroDiario = fi.dataset.filtro; render(); }
   };
 
@@ -399,7 +438,10 @@ function ligarEventos(rota) {
     if (b1) b1.onclick = () => {
       const hoje = hojeISO();
       dados.licoes[id] = { feita: hoje, nivel: 0, prox: somaDias(hoje, INTERVALOS[0]) };
-      registrar(id, 'licao', txt()); salvar(); aviso(`Lição concluída. Revisão em ${INTERVALOS[0]} dias.`); proximaDepois(id);
+      registrar(id, 'licao', txt()); salvar();
+      const p = progresso(licaoDe(id).livro);
+      aviso(`Lição concluída · ${p.pct}% do livro. Revisão em ${INTERVALOS[0]} dias.`);
+      ir('livro-' + licaoDe(id).livro);
     };
     if (b2) b2.onclick = () => {
       const e = dados.licoes[id]; e.nivel = (e.nivel || 0) + 1;
@@ -432,12 +474,6 @@ function registrar(id, tipo, texto) {
   dados.registros.push({ licao: id, tipo, data: new Date().toISOString(), texto });
 }
 
-function proximaDepois(id) {
-  const t = trilhaDaLicao(licaoDe(id));
-  const prox = licoesDaTrilha(t).find((l) => !feita(l.id));
-  ir(prox ? 'area-' + licaoDe(id).area : 'inicio');
-}
-
 function exportar() {
   const blob = new Blob([JSON.stringify({ app: 'sollers-code', exportado: new Date().toISOString(), ...dados }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -455,11 +491,11 @@ function importar(ev) {
   r.onload = async () => {
     try {
       const d = JSON.parse(r.result);
-      if (d.app !== 'sollers-code' || !d.licoes || !Array.isArray(d.registros)) throw new Error('formato');
+      if (d.app !== 'sollers-code' || d.versao !== 2 || !d.licoes || !Array.isArray(d.registros)) throw new Error('formato');
       const n = Object.keys(d.licoes).length;
       if (!(await confirmar(`Importar backup com ${n} lições feitas e ${d.registros.length} registros? Os dados atuais deste aparelho serão substituídos.`, 'Importar'))) return;
-      dados = { versao: 1, licoes: d.licoes, registros: d.registros }; salvar(); aviso('Backup importado'); render();
-    } catch (e) { aviso('Esse arquivo não é um backup do SOLLERS CODE'); }
+      dados = { versao: 2, licoes: d.licoes, registros: d.registros }; salvar(); aviso('Backup importado'); render();
+    } catch (e) { aviso('Esse arquivo não é um backup desta versão do SOLLERS CODE'); }
   };
   r.readAsText(f);
 }
