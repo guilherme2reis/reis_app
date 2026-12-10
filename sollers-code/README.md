@@ -10,6 +10,8 @@ instalável no celular e no computador, sem servidor: os dados ficam salvos no p
 | Livro | Autores | Lições |
 | --- | --- | --- |
 | Decifrar Pessoas | Jo-Ellan Dimitrius e Mark Mazzarella | 40 |
+| Desvendando os Segredos da Linguagem Corporal | Allan e Barbara Pease | 10 |
+| 50 Sinais Não Verbais | Vitor Santos | 8 |
 | Games Criminals Play | Bud Allen e Diana Bosta | 24 |
 | A Psicologia da Mentira | Apostila baseada em David J. Lieberman | 9 |
 | Manual de Persuasão do FBI | Jack Schafer e Marvin Karlins | 16 |
