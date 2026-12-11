@@ -1,7 +1,7 @@
 /* SOLLERS CODE: estudo por livro. Tudo fica salvo neste aparelho (localStorage). */
 'use strict';
 
-const VERSAO = '2.6.0';
+const VERSAO = '2.7.0';
 const CHAVE_DADOS = 'sollers-code-dados-v2';
 const CHAVE_DADOS_ANTIGA = 'sollers-code-dados';
 const CHAVE_PIN = 'sollers-code-pin';
@@ -11,14 +11,14 @@ const TRAVA_APOS_MS = 2 * 60 * 1000;      // trava de novo depois de 2 min fora 
 const INTERVALOS = [3, 10, 30];           // dias até cada revisão
 
 /* ================= DADOS ================= */
-function dadosVazios() { return { versao: 2, licoes: {}, registros: [] }; }
+function dadosVazios() { return { versao: 2, licoes: {}, registros: [], favoritas: [] }; }
 
 function carregar() {
   try {
     localStorage.removeItem(CHAVE_DADOS_ANTIGA);        // progresso da versão 1 (trilhas) não vale mais
     localStorage.removeItem('sollers-code-trilha');
     const d = JSON.parse(localStorage.getItem(CHAVE_DADOS));
-    if (d && d.licoes && Array.isArray(d.registros)) return d;
+    if (d && d.licoes && Array.isArray(d.registros)) return { ...d, favoritas: Array.isArray(d.favoritas) ? d.favoritas : [] };
   } catch (e) { /* segue com vazio */ }
   return dadosVazios();
 }
@@ -50,6 +50,7 @@ const licoesDoLivro = (livroId) => LICOES.filter((l) => l.livro === livroId);
 const parteDe = (l) => livroDe(l.livro).partes.find((p) => p.id === l.parte);
 const estado = (id) => dados.licoes[id];
 const feita = (id) => !!(estado(id) && estado(id).feita);
+const favorita = (id) => dados.favoritas.includes(id);
 
 function progresso(livroId) {
   const ls = licoesDoLivro(livroId);
@@ -216,6 +217,7 @@ function render() {
   else if (rota === 'revisar') c.innerHTML = telaRevisar();
   else if (rota === 'diario') c.innerHTML = telaDiario();
   else if (rota === 'fichas') c.innerHTML = telaFichas();
+  else if (rota === 'salvas') c.innerHTML = telaSalvas();
   else if (rota === 'dados') c.innerHTML = telaDados();
   else c.innerHTML = telaInicio();
   ligarEventos(rota);
@@ -284,7 +286,7 @@ function telaLivro(id) {
       const e = estado(l.id);
       const meta = e && e.feita ? `Feita em ${dataBR(e.feita)}${e.prox ? ` · revisão ${quando(e.prox)}` : ' · revisões completas'}` : 'Nova';
       h += `<li><button data-ir="licao-${l.id}" type="button"><span class="st ${e && e.feita ? 'feita' : ''}">${e && e.feita ? '✓' : n}</span>
-        <span><b>${esc(l.titulo)}</b><br><span class="meta">${meta}</span></span></button></li>`;
+        <span><b>${favorita(l.id) ? '<span class="estrela">★</span> ' : ''}${esc(l.titulo)}</b><br><span class="meta">${meta}</span></span></button></li>`;
     });
     h += '</ul>';
   });
@@ -322,6 +324,7 @@ function telaLicao(id) {
     <span class="tag">${esc(parteDe(l).nome)} · ${idx + 1} de ${lista.length}</span>
     <h1>${esc(l.titulo)}</h1>
     ${chipsTemas(l.temas)}
+    <button class="btn-fav ${favorita(id) ? 'ativo' : ''}" id="btn-fav" type="button">${favorita(id) ? '★ Favorita' : '☆ Favoritar'}</button>
     ${status}
     ${bloco('A ideia', l.ideia)}
     ${bloco('No trabalho', l.trabalho, 'trabalho')}
@@ -385,6 +388,29 @@ function telaDiario() {
   }).join('');
 }
 
+let abaSalvas = 'favoritas';
+function telaSalvas() {
+  const aba = (v, rot, n) => `<button class="filtro ${abaSalvas === v ? 'ativo' : ''}" data-aba="${v}" type="button">${rot} (${n})</button>`;
+  const favs = dados.favoritas.map(licaoDe).filter(Boolean);
+  const feitas = LICOES.filter((l) => feita(l.id));
+  let h = `<h1>Salvas</h1><p class="sub">Suas lições favoritas e tudo que você já concluiu.</p>
+    <div class="filtros">${aba('favoritas', '★ Favoritas', favs.length)}${aba('concluidas', '✓ Concluídas', feitas.length)}</div>`;
+  if (abaSalvas === 'favoritas') {
+    if (!favs.length) return h + '<div class="vazio">Nenhuma favorita ainda. Dentro de uma lição, toque em ☆ Favoritar.</div>';
+    return h + '<ul class="lista-licoes">' + favs.map((l) => `<li><button data-ir="licao-${l.id}" type="button"><span class="st fav">★</span>
+      <span><b>${esc(l.titulo)}</b><br><span class="meta">${esc(livroDe(l.livro).titulo)}${feita(l.id) ? ' · concluída' : ''}</span></span></button></li>`).join('') + '</ul>';
+  }
+  if (!feitas.length) return h + '<div class="vazio">Nenhuma lição concluída ainda.</div>';
+  LIVROS.forEach((b) => {
+    const ls = feitas.filter((l) => l.livro === b.id);
+    if (!ls.length) return;
+    h += `<h2 class="parte">${esc(b.titulo)} <small>${ls.length}/${licoesDoLivro(b.id).length}</small></h2><ul class="lista-licoes">` +
+      ls.map((l) => `<li><button data-ir="licao-${l.id}" type="button"><span class="st feita">✓</span>
+      <span><b>${favorita(l.id) ? '<span class="estrela">★</span> ' : ''}${esc(l.titulo)}</b><br><span class="meta">Feita em ${dataBR(estado(l.id).feita)}</span></span></button></li>`).join('') + '</ul>';
+  });
+  return h;
+}
+
 function telaFichas() {
   if (LIVROS.length === 1) return telaFicha(LIVROS[0].id, true);
   let h = `<h1>Fichas</h1><p class="sub">O essencial de cada livro, pra consultar rápido.</p><div class="estante">`;
@@ -435,13 +461,23 @@ function ligarEventos(rota) {
   const c = $('#conteudo');
   c.onclick = (ev) => {
     const alvo = ev.target.closest('[data-ir]'); if (alvo) { ir(alvo.dataset.ir); return; }
-    const fi = ev.target.closest('[data-filtro]'); if (fi) { filtroDiario = fi.dataset.filtro; render(); }
+    const fi = ev.target.closest('[data-filtro]'); if (fi) { filtroDiario = fi.dataset.filtro; render(); return; }
+    const ab = ev.target.closest('[data-aba]'); if (ab) { abaSalvas = ab.dataset.aba; render(); }
   };
 
   if (rota.startsWith('licao-')) {
     const id = rota.slice(6);
     const txt = () => ($('#registro').value || '').trim();
     const b1 = $('#btn-concluir'), b2 = $('#btn-revisei'), b3 = $('#btn-registrar');
+    $('#btn-fav').onclick = (ev) => {
+      const i = dados.favoritas.indexOf(id);
+      if (i >= 0) dados.favoritas.splice(i, 1); else dados.favoritas.push(id);
+      salvar();
+      const on = favorita(id);
+      ev.currentTarget.classList.toggle('ativo', on);
+      ev.currentTarget.textContent = on ? '★ Favorita' : '☆ Favoritar';
+      aviso(on ? 'Adicionada às favoritas' : 'Removida das favoritas');
+    };
     if (b1) b1.onclick = () => {
       const hoje = hojeISO();
       dados.licoes[id] = { feita: hoje, nivel: 0, prox: somaDias(hoje, INTERVALOS[0]) };
@@ -503,7 +539,7 @@ function importar(ev) {
       if (d.app !== 'sollers-code' || d.versao !== 2 || !d.licoes || !Array.isArray(d.registros)) throw new Error('formato');
       const n = Object.keys(d.licoes).length;
       if (!(await confirmar(`Importar backup com ${n} lições feitas e ${d.registros.length} registros? Os dados atuais deste aparelho serão substituídos.`, 'Importar'))) return;
-      dados = { versao: 2, licoes: d.licoes, registros: d.registros }; salvar(); aviso('Backup importado'); render();
+      dados = { versao: 2, licoes: d.licoes, registros: d.registros, favoritas: Array.isArray(d.favoritas) ? d.favoritas : [] }; salvar(); aviso('Backup importado'); render();
     } catch (e) { aviso('Esse arquivo não é um backup desta versão do SOLLERS CODE'); }
   };
   r.readAsText(f);

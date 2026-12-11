@@ -1,4 +1,4 @@
-const VERSAO = '2.6.0';
+const VERSAO = '2.7.0';
 const CACHE = `sollers-code-${VERSAO}`;
 
 const ARQUIVOS = [
